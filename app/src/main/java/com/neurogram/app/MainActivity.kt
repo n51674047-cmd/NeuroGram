@@ -2764,7 +2764,9 @@ private fun ChatScreen(
                                             fontSize = 11.sp, maxLines = 2,
                                             modifier = Modifier.padding(bottom = 4.dp).clickable {
                                                 val target = messages.firstOrNull { it.id == message.replyToId }
-                                                if (target != null) {
+                                                if (target == null) {
+                                                    error = "Исходное сообщение недоступно в загруженной истории."
+                                                } else {
                                                     val targetDateKey = target.createdAt?.toDate()?.let {
                                                         java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(it)
                                                     } ?: "unknown"
@@ -2778,7 +2780,11 @@ private fun ChatScreen(
                                                                 listState.animateScrollToItem(lazyIndex)
                                                                 highlightedMessageId = target.id
                                                             }
+                                                        } else {
+                                                            error = "Исходное сообщение не найдено в текущей истории."
                                                         }
+                                                    } else {
+                                                        error = "Исходное сообщение не найдено в текущей истории."
                                                     }
                                                 }
                                             })
