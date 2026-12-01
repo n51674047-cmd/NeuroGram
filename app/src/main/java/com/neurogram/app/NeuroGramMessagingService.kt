@@ -1,4 +1,4 @@
-"package com.neurogram.app
+package com.neurogram.app
 
 import android.util.Base64
 import com.google.firebase.auth.FirebaseAuth
@@ -22,11 +22,13 @@ private fun saveNeuroGramFcmToken(uid: String, token: String) {
     FirebaseFirestore.getInstance()
         .collection("users").document(uid)
         .collection("fcmTokens").document(tokenDocumentId(token))
-        .set(mapOf(
-            "token" to token,
-            "platform" to "android",
-            "updatedAt" to FieldValue.serverTimestamp()
-        ))
+        .set(
+            mapOf(
+                "token" to token,
+                "platform" to "android",
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+        )
 }
 
 internal fun removeNeuroGramFcmToken(uid: String, onComplete: () -> Unit) {
