@@ -1,0 +1,57 @@
+package com.neurogram.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MessagePageMergerTest {
+    private data class Message(val id: String, val order: Int, val pending: Boolean = false, val body: String = "")
+
+    private val byOrder = compareBy<Message> { it.order }.thenBy { it.id }
+
+    private fun merge(existing: List<Message>, incoming: List<Message>) =
+        mergeMessagePage(existing, incoming, Message::id, Message::pending, byOrder)
+
+    @Test
+    fun mergesPagesInChronologicalOrderAndRemovesDuplicateIds() {
+        val result = merge(
+            listOf(Message("b", 2), Message("a", 1)),
+            listOf(Message("b", 2, body = "server"), Message("c", 3))
+        )
+        assertEquals(listOf("a", "b", "c"), result.map { it.id })
+        assertEquals("server", result[1].body)
+    }
+
+    @Test
+    fun keepsPendingLocalMessageMissingFromFetchedPage() {
+        val pending = Message("local-1", 4, pending = true)
+        val result = merge(listOf(Message("old", 1), pending), listOf(Message("old", 1)))
+        assertEquals(listOf("old", "local-1"), result.map { it.id })
+        assertEquals(true, result.last().pending)
+    }
+
+    @Test
+    fun confirmedIncomingCopyReplacesPendingCopyWithSameId() {
+        val result = merge(
+            listOf(Message("same", 5, pending = true, body = "local")),
+            listOf(Message("same", 5, pending = false, body = "confirmed"))
+        )
+        assertEquals(1, result.size)
+        assertEquals(false, result.single().pending)
+        assertEquals("confirmed", result.single().body)
+    }
+
+    @Test
+    fun ignoresBlankIdsAndUsesStableIdTieBreakForEqualTimestamps() {
+        val result = merge(
+            listOf(Message("", 0), Message("z", 7), Message("a", 7)),
+            listOf(Message("m", 7))
+        )
+        assertEquals(listOf("a", "m", "z"), result.map { it.id })
+    }
+
+    @Test
+    fun emptyIncomingPagePreservesExistingMessages() {
+        val existing = listOf(Message("a", 1), Message("b", 2))
+        assertEquals(existing, merge(existing, emptyList()))
+    }
+}
