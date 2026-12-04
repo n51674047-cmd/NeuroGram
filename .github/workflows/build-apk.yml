@@ -48,6 +48,9 @@ jobs:
           path: /home/runner/.config/.android/debug.keystore
           key: neurogram-debug-signing-key-v1
 
+      - name: Run Android unit tests
+        run: gradle testDebugUnitTest
+
       - name: Build debug APK
         run: gradle assembleDebug
 
