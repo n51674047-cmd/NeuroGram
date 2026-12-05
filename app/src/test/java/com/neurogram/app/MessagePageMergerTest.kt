@@ -54,4 +54,18 @@ class MessagePageMergerTest {
         val existing = listOf(Message("a", 1), Message("b", 2))
         assertEquals(existing, merge(existing, emptyList()))
     }
+
+    @Test
+    fun lastIncomingCopyWinsWhenPageContainsRepeatedId() {
+        val result = merge(
+            existing = emptyList(),
+            incoming = listOf(
+                Message("same", 5, body = "older snapshot"),
+                Message("same", 5, body = "newer snapshot")
+            )
+        )
+
+        assertEquals(1, result.size)
+        assertEquals("newer snapshot", result.single().body)
+    }
 }
