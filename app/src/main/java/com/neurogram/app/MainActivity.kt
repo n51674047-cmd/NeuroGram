@@ -2576,10 +2576,21 @@ private fun ChatScreen(
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
-            val stickyDateCount = messages.map { message ->
-                message.createdAt?.toDate()?.let { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(it) } ?: "unknown"
-            }.distinct().size
-            listState.animateScrollToItem((messages.size + stickyDateCount - 1).coerceAtLeast(0))
+            val layoutInfo = listState.layoutInfo
+            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            val isNearLatestMessage = layoutInfo.totalItemsCount == 0 ||
+                lastVisibleIndex >= layoutInfo.totalItemsCount - 2
+
+            // Follow new messages only while the user is already near the bottom.
+            // This also prevents a future history-page prepend from forcing a jump.
+            if (isNearLatestMessage) {
+                val stickyDateCount = messages.map { message ->
+                    message.createdAt?.toDate()?.let {
+                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(it)
+                    } ?: "unknown"
+                }.distinct().size
+                listState.animateScrollToItem((messages.size + stickyDateCount - 1).coerceAtLeast(0))
+            }
         }
     }
 
