@@ -44,3 +44,16 @@ Before rollout, inspect existing message documents for missing `createdAt` value
 ## Rollout sequence
 
 Implement and test the pure page-merge/cursor layer first; integrate the repository second; change Compose scroll loading and deep-link navigation third. Do not add `.limit(50)` to the current listener as a standalone change.
+
+## Follow-up audit: current sender and scroll state
+
+Audit date: 2026-12-08
+
+- The current message sender writes both `createdAt: FieldValue.serverTimestamp()` and `clientCreatedAt: Timestamp.now()` in the same message document. This is the correct dual-timestamp pattern for new messages.
+- The active chat listener still uses an unbounded ascending `orderBy("createdAt")` query and replaces the complete in-memory list. Pagination must not be enabled until that listener is split into a bounded live window plus independent historical reads.
+- The chat UI already uses `rememberLazyListState()`, stable message document IDs as item keys, and date sticky headers. Because the list contains one header per date group, a saved raw LazyColumn index is not a stable anchor when older days are prepended. Preserve the first visible message document ID and its pixel offset, then resolve its new lazy index after the merge; date-header indices must be recalculated from the grouped data.
+- Pinned-message navigation and Reply currently search only the loaded `messages` list. They must call the repository's fetch-by-id / older-page path before showing an unavailable message.
+
+## Remaining external verification blocker
+
+The source code confirms that new message writes include both timestamps, but repository access cannot inspect the live Firestore dataset. Before rollout, an owner with Firebase access must run a read-only count/query for message documents missing `createdAt` and report whether legacy records require backfill. Do not claim that the collection is clean based only on the Kotlin write path.
