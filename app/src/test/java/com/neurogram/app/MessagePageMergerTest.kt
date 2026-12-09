@@ -56,6 +56,37 @@ class MessagePageMergerTest {
     }
 
     @Test
+    fun staleHistoryPageCannotReplaceNewerLiveRepresentation() {
+        val live = Message("same", 8, body = "new live text")
+        val staleHistory = Message("same", 5, body = "old history text")
+        val result = mergeMessagePage(
+            existing = listOf(live),
+            incoming = listOf(staleHistory),
+            idOf = Message::id,
+            isPending = Message::pending,
+            chronologicalComparator = byOrder,
+            preferIncoming = { current, candidate -> candidate.order >= current.order }
+        )
+        assertEquals("new live text", result.single().body)
+        assertEquals(8, result.single().order)
+    }
+
+    @Test
+    fun newerLiveRepresentationCanReplaceOlderConfirmedMessage() {
+        val old = Message("same", 5, body = "before edit")
+        val newer = Message("same", 6, body = "after edit")
+        val result = mergeMessagePage(
+            existing = listOf(old),
+            incoming = listOf(newer),
+            idOf = Message::id,
+            isPending = Message::pending,
+            chronologicalComparator = byOrder,
+            preferIncoming = { current, candidate -> candidate.order >= current.order }
+        )
+        assertEquals("after edit", result.single().body)
+    }
+
+    @Test
     fun lastIncomingCopyWinsWhenPageContainsRepeatedId() {
         val result = merge(
             existing = emptyList(),
