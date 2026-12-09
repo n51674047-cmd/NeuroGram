@@ -57,3 +57,12 @@ Audit date: 2026-12-08
 ## Remaining external verification blocker
 
 The source code confirms that new message writes include both timestamps, but repository access cannot inspect the live Firestore dataset. Before rollout, an owner with Firebase access must run a read-only count/query for message documents missing `createdAt` and report whether legacy records require backfill. Do not claim that the collection is clean based only on the Kotlin write path.
+
+
+## Follow-up merge-contract review
+
+Audit date: 2026-12-09
+
+The current pure helper `mergeMessagePage` is deterministic for the tested cases, but its conflict policy is intentionally simple: for an ID present in both lists, the incoming record wins; an existing pending record is retained only when that ID is absent from the incoming page. This means callers must not pass an older/stale representation as the incoming value for an ID that is also locally pending. Before connecting live snapshots and history pages concurrently, define a freshness/authority rule for same-ID conflicts (for example, distinguish a confirmed acknowledgement from a cache/history copy) and test all three cases: pending + confirmed acknowledgement, pending + stale non-pending copy, and confirmed + newer live update. Do not infer freshness from list order or timestamps that can be null/server-pending.
+
+The current six unit tests cover ordering, blank IDs, empty pages, duplicate IDs, and basic pending/confirmed replacement. They do not yet cover the concurrent arrival of a live update while a history request is in flight, nor prove that an older page cannot regress a newer live representation. Keep repository integration blocked until those conflict tests and the cursor/anchor behavior are implemented.
