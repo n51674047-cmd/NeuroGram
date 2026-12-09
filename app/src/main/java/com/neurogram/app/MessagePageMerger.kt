@@ -1,21 +1,22 @@
 package com.neurogram.app
 
 /**
- * Merges a newly fetched page/live snapshot into the currently displayed messages.
+ * Merges a fetched page/live snapshot into the currently displayed messages.
  *
- * The list is kept in the same chronological order expected by the chat UI.
- * Incoming records replace cached records with the same ID, except that a locally
- * pending record is retained when the incoming result does not contain that ID.
+ * The caller owns conflict authority: [preferIncoming] must return true only
+ * when the incoming representation is at least as authoritative/fresh as the
+ * currently stored representation. This prevents a history page that completed
+ * late from regressing a newer live-listener update.
  *
- * This helper is deliberately independent of Firebase and Compose so its behavior
- * can be unit-tested before it is wired into the chat listener.
+ * Existing pending records absent from the incoming result are retained.
  */
 internal fun <T> mergeMessagePage(
     existing: List<T>,
     incoming: List<T>,
     idOf: (T) -> String,
     isPending: (T) -> Boolean,
-    chronologicalComparator: Comparator<T>
+    chronologicalComparator: Comparator<T>,
+    preferIncoming: (current: T, candidate: T) -> Boolean = { _, _ -> true }
 ): List<T> {
     val mergedById = LinkedHashMap<String, T>(existing.size + incoming.size)
 
@@ -27,11 +28,8 @@ internal fun <T> mergeMessagePage(
     incoming.forEach { item ->
         val id = idOf(item)
         if (id.isNotBlank()) {
-            val previous = mergedById[id]
-            // A confirmed/server copy supersedes a pending copy with the same ID.
-            mergedById[id] = item
-            if (previous != null && isPending(previous) && isPending(item)) {
-                // Keep the newest pending representation supplied by the listener.
+            val current = mergedById[id]
+            if (current == null || preferIncoming(current, item)) {
                 mergedById[id] = item
             }
         }
@@ -42,7 +40,6 @@ internal fun <T> mergeMessagePage(
         .filter(String::isNotBlank)
         .toSet()
 
-    // A pending local write may not yet be present in a server page.
     existing.forEach { item ->
         val id = idOf(item)
         if (id.isNotBlank() && id !in incomingIds && isPending(item)) {
