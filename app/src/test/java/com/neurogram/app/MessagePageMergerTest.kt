@@ -99,4 +99,47 @@ class MessagePageMergerTest {
         assertEquals(1, result.size)
         assertEquals("newer snapshot", result.single().body)
     }
+
+    @Test
+    fun staleNonPendingHistoryCopyCannotReplacePendingLocalMessage() {
+        val pending = Message("same", 8, pending = true, body = "local latest")
+        val staleServerCopy = Message("same", 5, pending = false, body = "stale server copy")
+        val result = mergeMessagePage(
+            existing = listOf(pending),
+            incoming = listOf(staleServerCopy),
+            idOf = Message::id,
+            isPending = Message::pending,
+            chronologicalComparator = byOrder,
+            preferIncoming = { current, candidate ->
+                candidate.order >= current.order
+            }
+        )
+
+        assertEquals(1, result.size)
+        assertEquals(true, result.single().pending)
+        assertEquals("local latest", result.single().body)
+        assertEquals(8, result.single().order)
+    }
+
+    @Test
+    fun rejectedStaleDuplicateDoesNotBlockLaterFreshDuplicate() {
+        val current = Message("same", 8, body = "live latest")
+        val stale = Message("same", 5, body = "old history")
+        val fresh = Message("same", 9, body = "new live update")
+        val result = mergeMessagePage(
+            existing = listOf(current),
+            incoming = listOf(stale, fresh),
+            idOf = Message::id,
+            isPending = Message::pending,
+            chronologicalComparator = byOrder,
+            preferIncoming = { existing, candidate ->
+                candidate.order >= existing.order
+            }
+        )
+
+        assertEquals(1, result.size)
+        assertEquals("new live update", result.single().body)
+        assertEquals(9, result.single().order)
+    }
+
 }
