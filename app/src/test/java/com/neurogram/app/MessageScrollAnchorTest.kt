@@ -1,0 +1,69 @@
+package com.neurogram.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MessageScrollAnchorTest {
+    @Test
+    fun restoresSameMessageAtItsNewIndexAfterOlderRowsArePrepended() {
+        val anchor = MessageScrollAnchor("message-125", 24)
+        val currentItems = listOf(
+            MessageAnchorTarget("message-075", 1),
+            MessageAnchorTarget("message-100", 3),
+            MessageAnchorTarget("message-125", 5)
+        )
+
+        assertEquals(5 to 24, resolveMessageScrollAnchor(anchor, currentItems))
+    }
+
+    @Test
+    fun preservesOffsetWhenDateHeadersChangeLazyColumnIndices() {
+        val anchor = MessageScrollAnchor("message-20", 18)
+        val currentItems = listOf(
+            MessageAnchorTarget("message-10", 2),
+            MessageAnchorTarget("message-20", 7)
+        )
+
+        assertEquals(7 to 18, resolveMessageScrollAnchor(anchor, currentItems))
+    }
+
+    @Test
+    fun returnsNullWhenAnchorMessageWasRemovedOrNotFound() {
+        val anchor = MessageScrollAnchor("deleted-message", 12)
+
+        assertNull(
+            resolveMessageScrollAnchor(
+                anchor,
+                listOf(MessageAnchorTarget("other-message", 0))
+            )
+        )
+    }
+
+    @Test
+    fun rejectsBlankIdsAndNegativeLazyListIndices() {
+        assertNull(
+            resolveMessageScrollAnchor(
+                MessageScrollAnchor("", 10),
+                listOf(MessageAnchorTarget("message-1", 0))
+            )
+        )
+        assertNull(
+            resolveMessageScrollAnchor(
+                MessageScrollAnchor("message-1", 10),
+                listOf(MessageAnchorTarget("message-1", -1))
+            )
+        )
+    }
+
+    @Test
+    fun clampsNegativeOffsetToZero() {
+        assertEquals(
+            2 to 0,
+            resolveMessageScrollAnchor(
+                MessageScrollAnchor("message-2", -5),
+                listOf(MessageAnchorTarget("message-2", 2))
+            )
+        )
+    }
+}
