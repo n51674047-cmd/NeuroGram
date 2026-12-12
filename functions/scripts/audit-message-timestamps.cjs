@@ -4,11 +4,6 @@
 // Read-only audit. It prints aggregate counts only; it never writes or logs message data.
 const admin = require('firebase-admin');
 
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS && !process.env.FIREBASE_CONFIG) {
-  console.error('Set GOOGLE_APPLICATION_CREDENTIALS to a service-account JSON file, or configure Application Default Credentials.');
-  process.exit(2);
-}
-
 admin.initializeApp({
   credential: admin.credential.applicationDefault(),
   ...(process.env.GCLOUD_PROJECT ? { projectId: process.env.GCLOUD_PROJECT } : {})
