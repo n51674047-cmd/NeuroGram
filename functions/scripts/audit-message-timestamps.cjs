@@ -4,9 +4,14 @@
 // Read-only audit. It prints aggregate counts only; it never writes or logs message data.
 const admin = require('firebase-admin');
 
+const projectId =
+  process.env.GCLOUD_PROJECT ||
+  process.env.GOOGLE_CLOUD_PROJECT ||
+  process.env.DEVSHELL_PROJECT_ID;
+
 admin.initializeApp({
   credential: admin.credential.applicationDefault(),
-  ...(process.env.GCLOUD_PROJECT ? { projectId: process.env.GCLOUD_PROJECT } : {})
+  ...(projectId ? { projectId } : {})
 });
 
 async function main() {
@@ -42,6 +47,7 @@ async function main() {
   }
 
   console.log(JSON.stringify({
+    projectId: projectId || 'application-default',
     collectionGroup: 'messages',
     documentsScanned: total,
     missingCreatedAt,
