@@ -36,3 +36,25 @@ internal fun resolveMessageScrollAnchor(
 
     return target.lazyListIndex to anchor.scrollOffsetPx.coerceAtLeast(0)
 }
+
+/**
+ * Builds LazyColumn indices for grouped message rows. Each non-empty date group
+ * contributes one sticky-header item before its message rows.
+ */
+internal fun buildMessageAnchorTargets(
+    groupedMessageIds: List<List<String>>
+): List<MessageAnchorTarget> {
+    val targets = ArrayList<MessageAnchorTarget>()
+    var lazyIndex = 0
+    groupedMessageIds.forEach { group ->
+        val validIds = group.filter(String::isNotBlank)
+        if (validIds.isNotEmpty()) {
+            lazyIndex++ // sticky date header
+            validIds.forEach { id ->
+                targets += MessageAnchorTarget(id, lazyIndex)
+                lazyIndex++
+            }
+        }
+    }
+    return targets
+}
