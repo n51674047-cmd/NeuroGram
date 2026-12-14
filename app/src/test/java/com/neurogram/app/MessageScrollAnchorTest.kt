@@ -66,4 +66,24 @@ class MessageScrollAnchorTest {
             )
         )
     }
+
+    @Test
+    fun mapsMessageIdsToLazyIndicesIncludingDateHeaders() {
+        assertEquals(
+            listOf(
+                MessageAnchorTarget("a", 1),
+                MessageAnchorTarget("b", 2),
+                MessageAnchorTarget("c", 4)
+            ),
+            buildMessageAnchorTargets(listOf(listOf("a", "b"), listOf("c")))
+        )
+    }
+
+    @Test
+    fun ignoresEmptyGroupsAndBlankMessageIds() {
+        assertEquals(
+            listOf(MessageAnchorTarget("a", 1)),
+            buildMessageAnchorTargets(listOf(emptyList(), listOf("", "a")))
+        )
+    }
 }
