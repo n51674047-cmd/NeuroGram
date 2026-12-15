@@ -82,8 +82,19 @@ class MessageScrollAnchorTest {
     @Test
     fun ignoresEmptyGroupsAndBlankMessageIds() {
         assertEquals(
-            listOf(MessageAnchorTarget("a", 1)),
+            listOf(MessageAnchorTarget("a", 2)),
             buildMessageAnchorTargets(listOf(emptyList(), listOf("", "a")))
+        )
+    }
+
+    @Test
+    fun countsRowsWithBlankIdsToKeepLaterIndicesAligned() {
+        assertEquals(
+            listOf(
+                MessageAnchorTarget("a", 1),
+                MessageAnchorTarget("b", 3)
+            ),
+            buildMessageAnchorTargets(listOf(listOf("a", ""), listOf("b")))
         )
     }
 }
