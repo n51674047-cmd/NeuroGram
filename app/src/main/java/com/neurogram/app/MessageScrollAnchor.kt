@@ -47,11 +47,14 @@ internal fun buildMessageAnchorTargets(
     val targets = ArrayList<MessageAnchorTarget>()
     var lazyIndex = 0
     groupedMessageIds.forEach { group ->
-        val validIds = group.filter(String::isNotBlank)
-        if (validIds.isNotEmpty()) {
+        if (group.isNotEmpty()) {
             lazyIndex++ // sticky date header
-            validIds.forEach { id ->
-                targets += MessageAnchorTarget(id, lazyIndex)
+            group.forEach { id ->
+                if (id.isNotBlank()) {
+                    targets += MessageAnchorTarget(id, lazyIndex)
+                }
+                // LazyColumn still emits a row for blank IDs; count it so
+                // subsequent indices remain aligned with the actual list.
                 lazyIndex++
             }
         }
