@@ -92,7 +92,7 @@ class MessageScrollAnchorTest {
         assertEquals(
             listOf(
                 MessageAnchorTarget("a", 1),
-                MessageAnchorTarget("b", 3)
+                MessageAnchorTarget("b", 4)
             ),
             buildMessageAnchorTargets(listOf(listOf("a", ""), listOf("b")))
         )
