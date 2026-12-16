@@ -98,3 +98,29 @@ class MessageScrollAnchorTest {
         )
     }
 }
+
+    @Test
+    fun capturesFirstVisibleMessageAndSkipsDateHeaderKeys() {
+        val anchor = captureVisibleMessageAnchor(
+            listOf(
+                VisibleMessageRow("date-2026-12-15", 0),
+                VisibleMessageRow("message-125", -24),
+                VisibleMessageRow("message-126", 36)
+            ),
+            listOf(
+                MessageAnchorTarget("message-125", 1),
+                MessageAnchorTarget("message-126", 2)
+            )
+        )
+        assertEquals(MessageScrollAnchor("message-125", 0), anchor)
+    }
+
+    @Test
+    fun returnsNullWhenNoVisibleMessageMatchesCurrentTargets() {
+        assertNull(
+            captureVisibleMessageAnchor(
+                listOf(VisibleMessageRow("date-2026-12-15", 0)),
+                emptyList()
+            )
+        )
+    }
