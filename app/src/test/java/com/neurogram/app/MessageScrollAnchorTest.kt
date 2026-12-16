@@ -97,7 +97,6 @@ class MessageScrollAnchorTest {
             buildMessageAnchorTargets(listOf(listOf("a", ""), listOf("b")))
         )
     }
-}
 
     @Test
     fun capturesFirstVisibleMessageAndSkipsDateHeaderKeys() {
@@ -124,3 +123,4 @@ class MessageScrollAnchorTest {
             )
         )
     }
+}
