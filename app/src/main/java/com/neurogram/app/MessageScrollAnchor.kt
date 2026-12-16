@@ -61,3 +61,24 @@ internal fun buildMessageAnchorTargets(
     }
     return targets
 }
+
+/** A visible LazyColumn row represented by its stable key and pixel offset. */
+internal data class VisibleMessageRow(
+    val key: String,
+    val offsetPx: Int
+)
+
+/**
+ * Captures the first visible message row, skipping date-header keys and rows
+ * that are not present in the current message target map.
+ */
+internal fun captureVisibleMessageAnchor(
+    visibleRows: List<VisibleMessageRow>,
+    currentItems: List<MessageAnchorTarget>
+): MessageScrollAnchor? {
+    val messageIds = currentItems.asSequence().map { it.messageId }.toHashSet()
+    val row = visibleRows.firstOrNull {
+        it.key.isNotBlank() && it.key in messageIds
+    } ?: return null
+    return MessageScrollAnchor(row.key, row.offsetPx.coerceAtLeast(0))
+}
