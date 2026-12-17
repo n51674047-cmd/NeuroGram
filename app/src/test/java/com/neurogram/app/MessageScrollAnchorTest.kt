@@ -57,9 +57,9 @@ class MessageScrollAnchorTest {
     }
 
     @Test
-    fun clampsNegativeOffsetToZero() {
+    fun preservesSignedScrollToItemOffset() {
         assertEquals(
-            2 to 0,
+            2 to -5,
             resolveMessageScrollAnchor(
                 MessageScrollAnchor("message-2", -5),
                 listOf(MessageAnchorTarget("message-2", 2))
@@ -111,7 +111,7 @@ class MessageScrollAnchorTest {
                 MessageAnchorTarget("message-126", 2)
             )
         )
-        assertEquals(MessageScrollAnchor("message-125", 0), anchor)
+        assertEquals(MessageScrollAnchor("message-125", 24), anchor)
     }
 
     @Test
