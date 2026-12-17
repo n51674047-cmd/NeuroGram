@@ -3,9 +3,9 @@ package com.neurogram.app
 /**
  * Stable scroll position for a message while older rows are prepended.
  *
- * [scrollOffsetPx] is the LazyListState first-visible-item offset captured
- * before the list changes. The caller must capture a message row (not a date
- * header) and resolve its current LazyColumn index after the merge.
+ * [scrollOffsetPx] is the signed offset to pass to LazyListState.scrollToItem.
+ * When capturing LazyListItemInfo.offset, negate it: a row at -24 px requires
+ * scrollOffsetPx = 24 so the same part of the row remains above the viewport.
  */
 internal data class MessageScrollAnchor(
     val messageId: String,
@@ -19,7 +19,7 @@ internal data class MessageAnchorTarget(
 )
 
 /**
- * Returns the new LazyColumn index and the original pixel offset.
+ * Returns the new LazyColumn index and the signed scrollToItem offset.
  *
  * A null result means the anchor message is no longer present; the UI should
  * then use an explicit fallback rather than silently restoring an old index.
@@ -34,7 +34,7 @@ internal fun resolveMessageScrollAnchor(
         it.messageId == anchor.messageId && it.lazyListIndex >= 0
     } ?: return null
 
-    return target.lazyListIndex to anchor.scrollOffsetPx.coerceAtLeast(0)
+    return target.lazyListIndex to anchor.scrollOffsetPx
 }
 
 /**
@@ -80,5 +80,5 @@ internal fun captureVisibleMessageAnchor(
     val row = visibleRows.firstOrNull {
         it.key.isNotBlank() && it.key in messageIds
     } ?: return null
-    return MessageScrollAnchor(row.key, row.offsetPx.coerceAtLeast(0))
+    return MessageScrollAnchor(row.key, -row.offsetPx)
 }
