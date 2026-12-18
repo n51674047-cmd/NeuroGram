@@ -2706,8 +2706,18 @@ private fun ChatScreen(
         }
         if (pinnedMessageText.isNotBlank()) Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable {
-                val index = messages.indexOfFirst { it.id == pinnedMessageId }
-                if (index >= 0) chatScope.launch { listState.animateScrollToItem(index) }
+                val groupedIds = messages.groupBy { message ->
+                    message.createdAt?.toDate()?.let {
+                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(it)
+                    } ?: "unknown"
+                }.values.map { dayMessages -> dayMessages.map { it.id } }
+                val target = buildMessageAnchorTargets(groupedIds)
+                    .firstOrNull { it.messageId == pinnedMessageId }
+                if (target != null) {
+                    chatScope.launch { listState.animateScrollToItem(target.lazyListIndex) }
+                } else {
+                    error = "Закреплённое сообщение отсутствует в загруженной истории."
+                }
             }.padding(11.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             Text("📌", color = Red)
