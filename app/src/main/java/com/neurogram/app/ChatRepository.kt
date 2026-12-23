@@ -11,11 +11,29 @@ import com.google.firebase.firestore.ListenerRegistration
  * live/history records by document ID. A page cursor is the last document
  * actually returned to the UI, not the extra look-ahead document.
  */
-internal data class MessageHistoryPage(
-    val documents: List<DocumentSnapshot>,
-    val nextCursor: DocumentSnapshot?,
+internal data class MessageHistoryPage<T>(
+    val documents: List<T>,
+    val nextCursor: T?,
     val hasMore: Boolean
 )
+
+/**
+ * Converts a query result containing up to [pageSize] + 1 documents into a
+ * visible page. The look-ahead document is never exposed or used as a cursor.
+ */
+internal fun <T> buildMessageHistoryPage(
+    fetched: List<T>,
+    pageSize: Int = MESSAGE_HISTORY_PAGE_SIZE
+): MessageHistoryPage<T> {
+    require(pageSize in 1..100) { "pageSize must be between 1 and 100" }
+
+    val visible = fetched.take(pageSize)
+    return MessageHistoryPage(
+        documents = visible,
+        nextCursor = visible.lastOrNull(),
+        hasMore = fetched.size > pageSize
+    )
+}
 
 internal class ChatRepository(
     private val firestore: FirebaseFirestore
@@ -40,19 +58,19 @@ internal class ChatRepository(
 
     fun loadInitialPage(
         chatId: String,
-        onResult: (page: MessageHistoryPage?, error: Exception?) -> Unit
+        onResult: (page: MessageHistoryPage<DocumentSnapshot>?, error: Exception?) -> Unit
     ) = loadPage(chatId, null, onResult)
 
     fun loadOlderPage(
         chatId: String,
         cursor: DocumentSnapshot,
-        onResult: (page: MessageHistoryPage?, error: Exception?) -> Unit
+        onResult: (page: MessageHistoryPage<DocumentSnapshot>?, error: Exception?) -> Unit
     ) = loadPage(chatId, cursor, onResult)
 
     private fun loadPage(
         chatId: String,
         cursor: DocumentSnapshot?,
-        onResult: (page: MessageHistoryPage?, error: Exception?) -> Unit
+        onResult: (page: MessageHistoryPage<DocumentSnapshot>?, error: Exception?) -> Unit
     ) {
         require(chatId.isNotBlank()) { "chatId must not be blank" }
 
@@ -63,16 +81,7 @@ internal class ChatRepository(
             pageSize = MESSAGE_HISTORY_PAGE_SIZE + 1
         ).get()
             .addOnSuccessListener { snapshot ->
-                val fetched = snapshot.documents
-                val visible = fetched.take(MESSAGE_HISTORY_PAGE_SIZE)
-                onResult(
-                    MessageHistoryPage(
-                        documents = visible,
-                        nextCursor = visible.lastOrNull(),
-                        hasMore = fetched.size > MESSAGE_HISTORY_PAGE_SIZE
-                    ),
-                    null
-                )
+                onResult(buildMessageHistoryPage(snapshot.documents), null)
             }
             .addOnFailureListener { error ->
                 onResult(null, error)
