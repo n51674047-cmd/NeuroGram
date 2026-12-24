@@ -5,6 +5,25 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
 /**
+ * Allows at most one older-page request per chat at a time.
+ * Synchronized because Firestore callbacks may arrive on different threads.
+ */
+internal class ChatPageRequestGate {
+    private val inFlightChatIds = mutableSetOf<String>()
+
+    @Synchronized
+    fun tryAcquire(chatId: String): Boolean {
+        require(chatId.isNotBlank()) { "chatId must not be blank" }
+        return inFlightChatIds.add(chatId)
+    }
+
+    @Synchronized
+    fun release(chatId: String) {
+        inFlightChatIds.remove(chatId)
+    }
+}
+
+/**
  * Separates the bounded live window from one-shot historical page requests.
  *
  * The UI remains responsible for mapping snapshots to MessageItem and merging
@@ -38,6 +57,8 @@ internal fun <T> buildMessageHistoryPage(
 internal class ChatRepository(
     private val firestore: FirebaseFirestore
 ) {
+    private val olderPageRequests = ChatPageRequestGate()
+
     fun observeLatestMessages(
         chatId: String,
         onUpdate: (documents: List<DocumentSnapshot>?, error: Exception?) -> Unit
@@ -61,11 +82,32 @@ internal class ChatRepository(
         onResult: (page: MessageHistoryPage<DocumentSnapshot>?, error: Exception?) -> Unit
     ) = loadPage(chatId, null, onResult)
 
+    /**
+     * Starts an older-page request only when this chat has no request in flight.
+     *
+     * Returns false when another older-page request for [chatId] is already
+     * running. The gate is released on both success and failure, so a failed
+     * request can be retried with the same cursor.
+     */
     fun loadOlderPage(
         chatId: String,
         cursor: DocumentSnapshot,
         onResult: (page: MessageHistoryPage<DocumentSnapshot>?, error: Exception?) -> Unit
-    ) = loadPage(chatId, cursor, onResult)
+    ): Boolean {
+        require(chatId.isNotBlank()) { "chatId must not be blank" }
+        if (!olderPageRequests.tryAcquire(chatId)) return false
+
+        try {
+            loadPage(chatId, cursor) { page, error ->
+                olderPageRequests.release(chatId)
+                onResult(page, error)
+            }
+        } catch (exception: Exception) {
+            olderPageRequests.release(chatId)
+            throw exception
+        }
+        return true
+    }
 
     private fun loadPage(
         chatId: String,
