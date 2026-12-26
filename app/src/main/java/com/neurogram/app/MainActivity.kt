@@ -2516,14 +2516,7 @@ private fun ChatScreen(
                 if (messageException != null) error = "Не удалось загрузить сообщения: ${messageException.localizedMessage}"
                 else {
                     val docs = snapshot?.documents ?: emptyList()
-                    messages = docs.map { doc ->
-                        val reactionsRaw = doc.get("reactions") as? Map<*, *> ?: emptyMap<Any, Any>()
-                        val reactions = reactionsRaw.mapNotNull { (key, value) ->
-                            val users = (value as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
-                            key?.toString()?.let { it to users }
-                        }.toMap()
-                        MessageItem(doc.id, doc.getString("senderId") ?: "", doc.getString("senderName") ?: "Пользователь", doc.getString("text") ?: "", doc.getTimestamp("deliveredAt") != null, doc.getTimestamp("readAt") != null, doc.metadata.hasPendingWrites(), doc.getTimestamp("createdAt") ?: doc.getTimestamp("clientCreatedAt"), doc.getString("replyToId") ?: "", doc.getString("replyToText") ?: "", doc.getString("mediaUrl") ?: "", doc.getString("mediaType") ?: "", doc.getBoolean("edited") == true, reactions, doc.getString("forwardedFrom") ?: "", doc.getLong("mediaDurationMs") ?: 0L)
-                    }
+                    messages = docs.map(::mapMessageDocument)
                     val newIncomingMessages = docs.filter { doc ->
                         doc.getString("senderId") != myUid && seenIncomingMessageIds.add(doc.id)
                     }
