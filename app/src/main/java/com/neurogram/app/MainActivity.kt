@@ -513,7 +513,7 @@ private fun formatChatTimestamp(timestamp: com.google.firebase.Timestamp?): Stri
     }
 }
 
-private data class MessageItem(
+internal data class MessageItem(
     val id: String,
     val senderId: String,
     val senderName: String,
