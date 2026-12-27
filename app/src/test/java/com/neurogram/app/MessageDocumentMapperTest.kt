@@ -19,19 +19,23 @@ class MessageDocumentMapperTest {
         Mockito.`when`(document.id).thenReturn("message-1")
         Mockito.`when`(document.metadata).thenReturn(metadata)
         Mockito.`when`(metadata.hasPendingWrites()).thenReturn(true)
-        Mockito.`when`(document.getString("senderId")).thenReturn("user-1")
-        Mockito.`when`(document.getString("senderName")).thenReturn("Vadim")
-        Mockito.`when`(document.getString("text")).thenReturn("Hello")
-        Mockito.`when`(document.getTimestamp("createdAt")).thenReturn(createdAt)
-        Mockito.`when`(document.getTimestamp("deliveredAt")).thenReturn(createdAt)
-        Mockito.`when`(document.getTimestamp("readAt")).thenReturn(null)
-        Mockito.`when`(document.get("reactions")).thenReturn(mapOf("👍" to listOf("user-2")))
-        Mockito.`when`(document.getString("replyToId")).thenReturn("parent-1")
-        Mockito.`when`(document.getString("mediaUrl")).thenReturn("https://example.test/photo.jpg")
-        Mockito.`when`(document.getString("mediaType")).thenReturn("image")
-        Mockito.`when`(document.getBoolean("edited")).thenReturn(true)
-        Mockito.`when`(document.getString("forwardedFrom")).thenReturn("Original sender")
-        Mockito.`when`(document.getLong("mediaDurationMs")).thenReturn(1200L)
+        Mockito.`when`(document.data).thenReturn(
+            mapOf(
+                "senderId" to "user-1",
+                "senderName" to "Vadim",
+                "text" to "Hello",
+                "createdAt" to createdAt,
+                "deliveredAt" to createdAt,
+                "readAt" to null,
+                "reactions" to mapOf("👍" to listOf("user-2")),
+                "replyToId" to "parent-1",
+                "mediaUrl" to "https://example.test/photo.jpg",
+                "mediaType" to "image",
+                "edited" to true,
+                "forwardedFrom" to "Original sender",
+                "mediaDurationMs" to 1200L
+            )
+        )
 
         val message = mapMessageDocument(document)
 
@@ -61,8 +65,9 @@ class MessageDocumentMapperTest {
         Mockito.`when`(document.id).thenReturn("local-message")
         Mockito.`when`(document.metadata).thenReturn(metadata)
         Mockito.`when`(metadata.hasPendingWrites()).thenReturn(false)
-        Mockito.`when`(document.getTimestamp("createdAt")).thenReturn(null)
-        Mockito.`when`(document.getTimestamp("clientCreatedAt")).thenReturn(clientCreatedAt)
+        Mockito.`when`(document.data).thenReturn(
+            mapOf("clientCreatedAt" to clientCreatedAt)
+        )
 
         val message = mapMessageDocument(document)
 
