@@ -1,37 +1,48 @@
 package com.neurogram.app
 
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.Timestamp
 
 /**
- * Converts a Firestore message document using the same field rules for both
- * live snapshots and historical pages.
- *
- * Keep the pending-write flag and client timestamp fallback: the UI relies on
- * both while a locally-created message is waiting for server acknowledgement.
+ * Converts Firestore message data using the same rules for live snapshots
+ * and historical pages. Kept pure so field mapping can be unit-tested.
  */
-internal fun mapMessageDocument(doc: DocumentSnapshot): MessageItem {
-    val reactionsRaw = doc.get("reactions") as? Map<*, *> ?: emptyMap<Any, Any>()
+internal fun mapMessageData(
+    id: String,
+    data: Map<String, Any?>,
+    hasPendingWrites: Boolean
+): MessageItem {
+    val reactionsRaw = data["reactions"] as? Map<*, *> ?: emptyMap<Any, Any>()
     val reactions = reactionsRaw.mapNotNull { (key, value) ->
         val users = (value as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
         key?.toString()?.let { it to users }
     }.toMap()
 
     return MessageItem(
-        id = doc.id,
-        senderId = doc.getString("senderId") ?: "",
-        senderName = doc.getString("senderName") ?: "Пользователь",
-        text = doc.getString("text") ?: "",
-        delivered = doc.getTimestamp("deliveredAt") != null,
-        read = doc.getTimestamp("readAt") != null,
-        pending = doc.metadata.hasPendingWrites(),
-        createdAt = doc.getTimestamp("createdAt") ?: doc.getTimestamp("clientCreatedAt"),
-        replyToId = doc.getString("replyToId") ?: "",
-        replyToText = doc.getString("replyToText") ?: "",
-        mediaUrl = doc.getString("mediaUrl") ?: "",
-        mediaType = doc.getString("mediaType") ?: "",
-        edited = doc.getBoolean("edited") == true,
+        id = id,
+        senderId = data["senderId"] as? String ?: "",
+        senderName = data["senderName"] as? String ?: "Пользователь",
+        text = data["text"] as? String ?: "",
+        delivered = data["deliveredAt"] is Timestamp,
+        read = data["readAt"] is Timestamp,
+        pending = hasPendingWrites,
+        createdAt = data["createdAt"] as? Timestamp
+            ?: data["clientCreatedAt"] as? Timestamp,
+        replyToId = data["replyToId"] as? String ?: "",
+        replyToText = data["replyToText"] as? String ?: "",
+        mediaUrl = data["mediaUrl"] as? String ?: "",
+        mediaType = data["mediaType"] as? String ?: "",
+        edited = data["edited"] as? Boolean ?: false,
         reactions = reactions,
-        forwardedFrom = doc.getString("forwardedFrom") ?: "",
-        mediaDurationMs = doc.getLong("mediaDurationMs") ?: 0L
+        forwardedFrom = data["forwardedFrom"] as? String ?: "",
+        mediaDurationMs = data["mediaDurationMs"] as? Long ?: 0L
     )
 }
+
+/** Snapshot adapter; all field interpretation lives in [mapMessageData]. */
+internal fun mapMessageDocument(doc: DocumentSnapshot): MessageItem =
+    mapMessageData(
+        id = doc.id,
+        data = doc.data.orEmpty(),
+        hasPendingWrites = doc.metadata.hasPendingWrites()
+    )
