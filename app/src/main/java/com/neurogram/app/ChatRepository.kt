@@ -3,6 +3,7 @@ package com.neurogram.app
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 
 /**
  * Allows at most one older-page request per chat at a time.
@@ -68,7 +69,7 @@ internal class ChatRepository(
         return buildOlderMessagePageQuery(
             firestore.collection("chats").document(chatId).collection("messages"),
             pageSize = MESSAGE_HISTORY_PAGE_SIZE
-        ).addSnapshotListener { snapshot, error ->
+        ).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 onUpdate(null, error)
             } else {
