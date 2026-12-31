@@ -38,6 +38,14 @@ internal data class MessageHistoryPage<T>(
 )
 
 /**
+ * Returns the fetched page in oldest-to-newest order for the chat UI.
+ * The page cursor deliberately remains the last item in the original
+ * newest-first Firestore result, so the next request continues with older data.
+ */
+internal fun <T> MessageHistoryPage<T>.chronologicalDocuments(): List<T> =
+    documents.asReversed()
+
+/**
  * Converts a query result containing up to [pageSize] + 1 documents into a
  * visible page. The look-ahead document is never exposed or used as a cursor.
  */
