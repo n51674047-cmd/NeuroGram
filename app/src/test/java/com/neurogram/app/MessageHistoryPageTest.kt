@@ -56,6 +56,27 @@ class MessageHistoryPageTest {
         assertTrue(page.hasMore)
     }
 
+    @Test
+    fun chronologicalDocumentsReversesOnlyDisplayOrderAndKeepsCursor() {
+        val page = buildMessageHistoryPage(
+            fetched = listOf("newest", "middle", "oldest", "look-ahead"),
+            pageSize = 3
+        )
+
+        assertEquals(listOf("oldest", "middle", "newest"), page.chronologicalDocuments())
+        assertEquals("oldest", page.nextCursor)
+        assertTrue(page.hasMore)
+    }
+
+    @Test
+    fun chronologicalDocumentsHandlesEmptyAndSingleItemPages() {
+        val empty = buildMessageHistoryPage(emptyList<String>())
+        val single = buildMessageHistoryPage(listOf("only"))
+
+        assertTrue(empty.chronologicalDocuments().isEmpty())
+        assertEquals(listOf("only"), single.chronologicalDocuments())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsInvalidPageSize() {
         buildMessageHistoryPage(listOf(1), pageSize = 0)
